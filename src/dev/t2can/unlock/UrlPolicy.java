@@ -35,7 +35,7 @@ public final class UrlPolicy {
         return uri.getPort() < 0 ? ("https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80) : uri.getPort();
     }
     public static String origin(String home) {
-        if (!validHome(home)) throw new IllegalArgumentException("Invalid dashboard address");
+        if (!validHome(home)) throw new IllegalArgumentException("控制面板地址无效");
         URI uri = URI.create(home);
         return uri.getScheme().toLowerCase(java.util.Locale.ROOT) + "://" + uri.getRawAuthority();
     }

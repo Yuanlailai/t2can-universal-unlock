@@ -5,13 +5,13 @@ from emulator_support import *
 guard();package='dev.t2can.unlock'
 try:
     adb('shell','am','force-stop',package);adb('shell','am','start','-n',package+'/.MainActivity')
-    wait_label('Devices / connection settings')
+    wait_label('设备与连接设置')
     for width in (320,390,430):
         adb('shell','wm','density','160');adb('shell','wm','size',str(width)+'x800')
         for dark in (False,True):
             adb('shell','cmd','uimode','night','yes' if dark else 'no');time.sleep(.6)
             snapshot=nodes()
-            for label in ('Connect','Manual connection','Devices / connection settings'):
+            for label in ('连接','手动连接','设备与连接设置'):
                 item=next(n for n in snapshot if n.get('text')==label)
                 x1,y1,x2,y2=map(int,re.findall(r'\d+',item.get('bounds')))
                 assert 0<=x1<x2<=width and 0<=y1<y2<=800,(label,item.get('bounds'))

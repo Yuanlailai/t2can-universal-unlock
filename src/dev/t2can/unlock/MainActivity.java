@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
     private ConnectionPanel panel;
     private DeviceProfile pendingPermission;
     private String dashboardHome = UrlPolicy.HOME;
-    private String webResult = "not loaded";
+    private String webResult = "尚未加载";
     private Button devicesButton, menuButton;
     private boolean showingSettings;
     private static final int WIFI_PERMISSION = 103;
@@ -86,9 +86,9 @@ public final class MainActivity extends Activity {
         if (retained instanceof LaunchConnectionPolicy) launchConnection = (LaunchConnectionPolicy) retained;
         try { profiles = new ProfileRepository(this); }
         catch (Exception error) {
-            new AlertDialog.Builder(this).setTitle("Secure profiles unavailable")
-                .setMessage("Saved profiles could not be decrypted. Existing data has not been overwritten. Restore access to the original Android Keystore or reset app data in Android settings to register devices again.")
-                .setPositiveButton("Close",(d,w)->finish()).setOnCancelListener(d->finish()).show();
+            new AlertDialog.Builder(this).setTitle("无法读取加密配置")
+                .setMessage("无法解密已保存的设备配置，原有数据未被覆盖。请恢复对原 Android 密钥库的访问，或在系统设置中清除应用数据后重新添加设备。")
+                .setPositiveButton("关闭",(d,w)->finish()).setOnCancelListener(d->finish()).show();
             return;
         }
         bridge = readAsset("dashboard-bridge.js");
@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
         manager = new ConnectionManager(this, new ConnectionManager.Listener() {
             public void onState(String state, String detail) {
                 if(destroyed) return;
-                connectionStatus.setText(state.replace('_',' '));
+                connectionStatus.setText(state);
                 connectionMessage.setText(detail);
                 wifiSettingsButton.setEnabled(!manager.busy());
                 retryButton.setEnabled(!manager.busy());
@@ -194,7 +194,7 @@ public final class MainActivity extends Activity {
 
         wifiSettingsButton = new Button(this);
         prepareConnectionButton(wifiSettingsButton);
-        wifiSettingsButton.setText("Connect");
+        wifiSettingsButton.setText("连接");
         wifiSettingsButton.setOnClickListener(v -> startConnection(true));
         LinearLayout.LayoutParams primaryLayout = new LinearLayout.LayoutParams(-1, dp(56));
         primaryLayout.topMargin = dp(26);
@@ -202,14 +202,14 @@ public final class MainActivity extends Activity {
 
         retryButton = new Button(this);
         prepareConnectionButton(retryButton);
-        retryButton.setText("Manual connection");
+        retryButton.setText("手动连接");
         retryButton.setOnClickListener(v -> panel.manual());
         LinearLayout.LayoutParams retryLayout = new LinearLayout.LayoutParams(-1, dp(56));
         retryLayout.topMargin = dp(10);
         connectionCard.addView(retryButton, retryLayout);
 
         devicesButton = new Button(this);
-        prepareConnectionButton(devicesButton); devicesButton.setText("Devices / connection settings");
+        prepareConnectionButton(devicesButton); devicesButton.setText("设备与连接设置");
         devicesButton.setOnClickListener(v -> panel.show());
         LinearLayout.LayoutParams deviceLayout = new LinearLayout.LayoutParams(-1,dp(56));
         deviceLayout.topMargin=dp(10);connectionCard.addView(devicesButton,deviceLayout);
@@ -228,7 +228,7 @@ public final class MainActivity extends Activity {
         scroll.addView(page, new ScrollView.LayoutParams(-1, -1));
         connectionScreen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         root.addView(connectionScreen, new FrameLayout.LayoutParams(-1, -1));
-        menuButton=new Button(this);prepareConnectionButton(menuButton);menuButton.setText("Connection");
+        menuButton=new Button(this);prepareConnectionButton(menuButton);menuButton.setText("连接设置");
         menuButton.setOnClickListener(v->showConnectionMenu());menuButton.setVisibility(View.GONE);
         FrameLayout.LayoutParams menuLayout=new FrameLayout.LayoutParams(-1,dp(40),Gravity.BOTTOM);
         root.addView(menuButton,menuLayout);
@@ -354,7 +354,7 @@ public final class MainActivity extends Activity {
                     web.postWebMessage(new WebMessage("T2CAN_NATIVE_PORT", new WebMessagePort[]{ports[1]}),
                             Uri.parse(UrlPolicy.origin(dashboardHome)));
                     main.removeCallbacks(loadTimeout);
-                    webResult = "main document loaded";
+                    webResult = "主页已加载";
                     loaded = true;
                     dashboardLoadedOnce = true;
                     loadStarted = false;
@@ -415,17 +415,17 @@ public final class MainActivity extends Activity {
     }
 
     private void pageFailed() {
-        webResult="native health succeeded; WebView main request failed or timed out";
+        webResult="设备检查通过，但 WebView 主页请求失败或超时";
         disconnectDevice();
-        connectionStatus.setText("Dashboard failed");
-        connectionMessage.setText("Wi-Fi responded, but the dashboard could not load. Check the address, WebView, VPN or Private DNS settings, then retry.");
+        connectionStatus.setText("加载失败");
+        connectionMessage.setText("Wi-Fi 已响应，但无法加载控制面板。请检查地址、WebView、VPN 或私人 DNS 设置后重试。");
     }
 
     private void refreshProfile() {
         DeviceProfile p=profiles.selected();
         connectionLabel.setText(p.name);
-        connectionFooter.setText(p.url+" · App 1.2.1");
-        connectionMessage.setText(p.ssid.isEmpty()?"Register your device Wi-Fi in Devices, or use Manual connection.":"Ready to connect to "+p.ssid+".");
+        connectionFooter.setText(p.url+" · 版本 1.2.1.1");
+        connectionMessage.setText(p.ssid.isEmpty()?"请在“设备”中添加设备 Wi-Fi，或选择“手动连接”。":"准备连接到 "+p.ssid+"。");
     }
 
     private void startConnection(boolean automatic) {
@@ -438,8 +438,8 @@ public final class MainActivity extends Activity {
         String permission=automatic?PermissionPolicy.requiredPermission(Build.VERSION.SDK_INT,getApplicationInfo().targetSdkVersion):null;
         if(permission!=null && checkSelfPermission(permission)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
             pendingPermission=profile;
-            connectionStatus.setText("Permission required");
-            connectionMessage.setText("Allow nearby Wi-Fi access to connect. On Android 10–12, Android requires location permission for this Wi-Fi API. You can also use Manual connection.");
+            connectionStatus.setText("需要授权");
+            connectionMessage.setText("请允许访问附近的 Wi-Fi。Android 10～12 还需要定位权限。你也可以选择“手动连接”。");
             requestPermissions(PermissionPolicy.requestPermissions(Build.VERSION.SDK_INT,getApplicationInfo().targetSdkVersion),WIFI_PERMISSION);return;
         }
         pendingPermission=null;
@@ -454,8 +454,8 @@ public final class MainActivity extends Activity {
         String needed=PermissionPolicy.requiredPermission(Build.VERSION.SDK_INT,getApplicationInfo().targetSdkVersion);
         if(needed!=null && checkSelfPermission(needed)==android.content.pm.PackageManager.PERMISSION_GRANTED) startConnection(true);
         else {
-            connectionStatus.setText("Permission required");
-            connectionMessage.setText("Wi-Fi permission was not granted. Use App permissions in connection settings, or Manual connection.");
+            connectionStatus.setText("需要授权");
+            connectionMessage.setText("未获得 Wi-Fi 权限。请在连接设置中选择“应用权限”进行授权，或选择“手动连接”。");
         }
     }
 
@@ -475,8 +475,8 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams layout=new FrameLayout.LayoutParams(-1,-1);layout.bottomMargin=dp(40);
         root.addView(web,0,layout);
         configureWebView();updateTheme();
-        webResult="loading";loadStarted=true;
-        connectionMessage.setText("Wi-Fi ready. Opening the dashboard…");
+        webResult="加载中";loadStarted=true;
+        connectionMessage.setText("Wi-Fi 已连接，正在打开控制面板…");
         main.postDelayed(loadTimeout,20000);
         web.loadUrl(dashboardHome);
     }
@@ -526,8 +526,8 @@ public final class MainActivity extends Activity {
             LaunchConnectionPolicy.Action action=launchConnection.onForeground(profiles.selected(),Build.VERSION.SDK_INT,granted);
             if(action==LaunchConnectionPolicy.Action.CONNECT) startConnection(true);
             else if(action==LaunchConnectionPolicy.Action.NEEDS_PERMISSION) {
-                connectionStatus.setText("Permission required");
-                connectionMessage.setText("Tap Connect once to allow Wi-Fi access. After approval, this device will connect automatically when you reopen the app.");
+                connectionStatus.setText("需要授权");
+                connectionMessage.setText("请点按“连接”并授权访问 Wi-Fi。授权后，重新启动应用时将自动连接此设备。");
             }
         }
     }

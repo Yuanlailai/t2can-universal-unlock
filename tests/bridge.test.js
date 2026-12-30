@@ -64,7 +64,7 @@ async function run() {
       const message = JSON.parse(text); messages.push(message);
       if (message.type === 'chunk') chunks.push(Buffer.from(message.data, 'base64'));
       if (message.type !== 'abort') queueMicrotask(() => this.onmessage({ data: JSON.stringify(
-        fail ? { ok: false, error: 'Save cancelled' } : { ok: true }) }));
+        fail ? { ok: false, error: '已取消保存' } : { ok: true }) }));
     }
   };
   listeners.message({ data: 'T2CAN_NATIVE_PORT', ports: [port] });

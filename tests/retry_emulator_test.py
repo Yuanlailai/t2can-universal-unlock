@@ -18,9 +18,9 @@ while time.monotonic()<end:
     values=[n.get('text','') for n in nodes()]
     if any('application has cancelled' in t.lower() for t in values):
         tap('OK')
-    if 'ERROR' in values:
+    if '连接失败' in values:
         assert seen==2,'First unavailable must trigger one new request'
-        assert any('Tap Connect to try again.' in t for t in values)
+        assert any('请点按“连接”重试。' in t for t in values)
         break
     time.sleep(.5)
 else: raise AssertionError('No terminal ERROR after two request timeouts')
@@ -28,9 +28,9 @@ time.sleep(3)
 assert len(requests())==2
 screenshot('retry-exhausted')
 print('Two actual Android requests, then terminal ERROR without loop PASS',flush=True)
-tap('Devices / connection settings');tap('Disconnect');wait_label('IDLE')
+tap('设备与连接设置');tap('断开连接');wait_label('未连接')
 adb('shell','input','keyevent','KEYCODE_HOME')
-adb('shell','am','start','-n',package+'/.MainActivity');wait_label('IDLE')
+adb('shell','am','start','-n',package+'/.MainActivity');wait_label('未连接')
 assert len(requests())==2
 assert package not in adb('logcat','-b','crash','-d')
 print('Disconnect and background resume stay idle; no app crash PASS',flush=True)

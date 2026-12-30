@@ -13,24 +13,24 @@ public final class DeviceProfile {
         return new DeviceProfile("legacy", "T2CAN", "", "OPEN", "", UrlPolicy.HOME);
     }
     public String validationError(boolean automatic) {
-        if (id == null || id.isEmpty() || id.length() > 128) return "Invalid profile ID.";
+        if (id == null || id.isEmpty() || id.length() > 128) return "配置 ID 无效。";
         if (name == null || name.trim().isEmpty() || name.length() > 80 || controls(name))
-            return "Enter a device name (1–80 characters).";
+            return "请输入设备名称（1～80 个字符）。";
         if (ssid == null || controls(ssid) || ssid.getBytes(StandardCharsets.UTF_8).length > 32
-                || (automatic && ssid.isEmpty())) return "Enter the exact Wi-Fi SSID (1–32 UTF-8 bytes).";
+                || (automatic && ssid.isEmpty())) return "请输入准确的 Wi-Fi 名称（1～32 个 UTF-8 字节）。";
         if (!"OPEN".equals(security) && !"WPA2".equals(security) && !"WPA3".equals(security))
-            return "Choose Open, WPA2 or WPA3 security.";
-        if (password == null) return "Enter the Wi-Fi password.";
+            return "请选择开放网络、WPA2 或 WPA3。";
+        if (password == null) return "请输入 Wi-Fi 密码。";
         if ("OPEN".equals(security)) {
-            if (!password.isEmpty()) return "Open networks must not have a password.";
+            if (!password.isEmpty()) return "开放网络的密码必须留空。";
         } else {
             if (password.length() < 8 || password.length() > 63)
-                return "Wi-Fi passwords must contain 8–63 ASCII characters.";
+                return "Wi-Fi 密码必须包含 8～63 个 ASCII 字符。";
             for (int i = 0; i < password.length(); i++)
                 if (password.charAt(i) < 32 || password.charAt(i) > 126)
-                    return "Wi-Fi passwords must contain 8–63 ASCII characters.";
+                    return "Wi-Fi 密码必须包含 8～63 个 ASCII 字符。";
         }
-        if (!UrlPolicy.validHome(url)) return "Use HTTP at 192.168.4.1 or HTTPS at a private IPv4 address, with no path, query or fragment.";
+        if (!UrlPolicy.validHome(url)) return "请使用 HTTP 访问 192.168.4.1，或使用 HTTPS 访问私有 IPv4 地址。请勿添加路径、查询参数或片段。";
         return null;
     }
     private static boolean controls(String value) {

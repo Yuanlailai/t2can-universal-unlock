@@ -33,8 +33,8 @@ final class ConnectionPanel {
         this.activity=activity; this.profiles=profiles; this.actions=actions;
     }
     void show() {
-        new AlertDialog.Builder(activity).setTitle("T2CAN connection")
-            .setItems(new String[]{"Connect", "Devices", "Manual connection", "Disconnect", "Copy diagnostics", "Wi-Fi settings", "App permissions"}, (d,which) -> {
+        new AlertDialog.Builder(activity).setTitle("连接 T2CAN")
+            .setItems(new String[]{"连接", "设备", "手动连接", "断开连接", "复制诊断信息", "Wi-Fi 设置", "应用权限"}, (d,which) -> {
                 switch(which) {
                     case 0: actions.connect(true); break;
                     case 1: devices(); break;
@@ -42,41 +42,41 @@ final class ConnectionPanel {
                     case 3: actions.disconnect(); break;
                     case 4:
                         ((ClipboardManager)activity.getSystemService(Activity.CLIPBOARD_SERVICE))
-                            .setPrimaryClip(ClipData.newPlainText("T2CAN diagnostics",actions.diagnostics()));
-                        toast("Diagnostics copied (no credentials)."); break;
+                            .setPrimaryClip(ClipData.newPlainText("T2CAN 诊断信息",actions.diagnostics()));
+                        toast("已复制诊断信息，不含登录凭据。"); break;
                     case 5: wifi(); break;
                     case 6: activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:"+activity.getPackageName()))); break;
                 }
-            }).setNegativeButton("Close",null).show();
+            }).setNegativeButton("关闭",null).show();
     }
     void wifi() { activity.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); }
     void manual() {
-        new AlertDialog.Builder(activity).setTitle("Manual connection")
-            .setMessage("Connect to your T2CAN in Android Wi-Fi settings, then return and tap Check connection. Other apps use the system default internet route; cellular internet is not guaranteed in this mode.")
-            .setPositiveButton("Check connection",(d,w)->actions.connect(false))
-            .setNeutralButton("Wi-Fi settings",(d,w)->wifi()).setNegativeButton("Cancel",null).show();
+        new AlertDialog.Builder(activity).setTitle("手动连接")
+            .setMessage("请在 Android 的 Wi-Fi 设置中连接 T2CAN，然后返回并点按“检查连接”。其他应用使用系统默认网络，此模式下不保证能通过移动网络上网。")
+            .setPositiveButton("检查连接",(d,w)->actions.connect(false))
+            .setNeutralButton("Wi-Fi 设置",(d,w)->wifi()).setNegativeButton("取消",null).show();
     }
     void devices() {
         List<DeviceProfile> list=profiles.all(); String[] labels=new String[list.size()+1];
-        for(int i=0;i<list.size();i++) labels[i]=list.get(i).name+(list.get(i).id.equals(profiles.selected().id)?" (selected)":"");
-        labels[list.size()]="Add device";
-        new AlertDialog.Builder(activity).setTitle("Devices").setItems(labels,(d,w)->{
+        for(int i=0;i<list.size();i++) labels[i]=list.get(i).name+(list.get(i).id.equals(profiles.selected().id)?"（已选）":"");
+        labels[list.size()]="添加设备";
+        new AlertDialog.Builder(activity).setTitle("设备").setItems(labels,(d,w)->{
             if(w==list.size()) { edit(null); return; }
             DeviceProfile profile=list.get(w);
-            new AlertDialog.Builder(activity).setTitle(profile.name).setItems(new String[]{"Select", "Edit", "Delete"},(dialog,choice)->{
+            new AlertDialog.Builder(activity).setTitle(profile.name).setItems(new String[]{"选择", "编辑", "删除"},(dialog,choice)->{
                 try {
                     if(choice==0) { actions.disconnect(); profiles.select(profile.id); actions.profileChanged(); }
                     else if(choice==1) edit(profile);
-                    else new AlertDialog.Builder(activity).setTitle("Delete device?")
-                        .setMessage("Only this app's saved connection profile will be removed.")
-                        .setPositiveButton("Delete",(x,y)->{
+                    else new AlertDialog.Builder(activity).setTitle("删除设备？")
+                        .setMessage("仅删除此应用中保存的设备连接配置。")
+                        .setPositiveButton("删除",(x,y)->{
                             try { actions.disconnect(); profiles.delete(profile.id); actions.profileChanged(); }
                             catch(Exception error) { storageError(); }
-                        }).setNegativeButton("Cancel",null).show();
+                        }).setNegativeButton("取消",null).show();
                 } catch(Exception error) { storageError(); }
-            }).setNegativeButton("Cancel",null).show();
-        }).setNegativeButton("Close",null).show();
+            }).setNegativeButton("取消",null).show();
+        }).setNegativeButton("关闭",null).show();
     }
     private EditText field(LinearLayout form,String label,String value,boolean password) {
         TextView title=new TextView(activity);title.setText(label);form.addView(title);
@@ -87,19 +87,19 @@ final class ConnectionPanel {
     void edit(DeviceProfile old) {
         LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);
         int pad=Math.round(20*activity.getResources().getDisplayMetrics().density);form.setPadding(pad,pad,pad,pad);
-        EditText name=field(form,"Device name",old==null?"T2CAN":old.name,false);
-        EditText ssid=field(form,"Exact Wi-Fi name (SSID)",old==null?"":old.ssid,false);
-        TextView securityLabel=new TextView(activity);securityLabel.setText("Wi-Fi security");form.addView(securityLabel);
+        EditText name=field(form,"设备名称",old==null?"T2CAN":old.name,false);
+        EditText ssid=field(form,"Wi-Fi 名称（SSID，需完全一致）",old==null?"":old.ssid,false);
+        TextView securityLabel=new TextView(activity);securityLabel.setText("Wi-Fi 安全类型");form.addView(securityLabel);
         Spinner security=new Spinner(activity);String[] types={"OPEN","WPA2","WPA3"};
-        security.setAdapter(new ArrayAdapter<String>(activity,android.R.layout.simple_spinner_dropdown_item,types));
+        security.setAdapter(new ArrayAdapter<String>(activity,android.R.layout.simple_spinner_dropdown_item,new String[]{"开放网络（无密码）","WPA2","WPA3"}));
         security.setSelection(old==null?1:java.util.Arrays.asList(types).indexOf(old.security));form.addView(security);
-        EditText password=field(form,"Wi-Fi password",old==null?"":old.password,true);
-        EditText url=field(form,"Dashboard address",old==null?UrlPolicy.HOME:old.url,false);
-        TextView hint=new TextView(activity);hint.setText("Use the exact settings of your device. HTTP is allowed only for 192.168.4.1; other private IPv4 addresses require HTTPS with a trusted certificate. Leave SSID blank only for manual mode.");form.addView(hint);
+        EditText password=field(form,"Wi-Fi 密码",old==null?"":old.password,true);
+        EditText url=field(form,"控制面板地址",old==null?UrlPolicy.HOME:old.url,false);
+        TextView hint=new TextView(activity);hint.setText("请按设备的实际设置填写。只有 192.168.4.1 可使用 HTTP，其他私有 IPv4 地址必须使用带可信证书的 HTTPS。仅手动连接时可将 SSID 留空。");form.addView(hint);
         TextView error=new TextView(activity);form.addView(error);
         ScrollView scroll=new ScrollView(activity);scroll.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(old==null?"Add device":"Edit device")
-            .setView(scroll).setPositiveButton("Save",null).setNegativeButton("Cancel",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(old==null?"添加设备":"编辑设备")
+            .setView(scroll).setPositiveButton("保存",null).setNegativeButton("取消",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String home=url.getText().toString().trim(); if(!home.endsWith("/")) home+="/";
             DeviceProfile profile=new DeviceProfile(old==null?UUID.randomUUID().toString():old.id,
@@ -107,11 +107,11 @@ final class ConnectionPanel {
             String problem=profile.validationError(!profile.ssid.isEmpty());
             if(problem!=null) { error.setText(problem);return; }
             try { actions.disconnect();profiles.save(profile);profiles.select(profile.id);actions.profileChanged();dialog.dismiss(); }
-            catch(Exception failed) { error.setText("Could not securely save profile. Existing profiles were kept."); }
+            catch(Exception failed) { error.setText("无法安全保存配置，已保留原有配置。"); }
         }));dialog.show();
         // Do not offer credentials to keyboard learning or autofill services.
         password.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
     }
     private void toast(String s) { Toast.makeText(activity,s,Toast.LENGTH_LONG).show(); }
-    private void storageError() { toast("Could not update secure profiles. Existing data was kept."); }
+    private void storageError() { toast("无法更新加密配置，已保留原有数据。"); }
 }

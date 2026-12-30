@@ -1,27 +1,11 @@
-# Tesla Unlock Android 1.2.1 validation
+# Android 1.2.1.1 验证记录
 
-Date: 2026-10-09. Package dev.t2can.unlock, versionCode 5, minSdk 26, target/compile SDK 36.
+包名 `dev.t2can.unlock`，版本代码 6，最低 API 26，编译及目标 API 36。
 
-## Change
+- 7 组 Java 测试共 107 项检查通过，覆盖地址、文件名、设备配置、权限、连接会话、启动与重试策略。
+- JavaScript 桥接测试通过，覆盖返回导航、传输保护、主题、分块传输及取消保存。
+- 使用 JDK 21 与 Android Build Tools 36.0.0 构建。APK 的 v2、v3 签名以及 zipalign 校验通过。
+- 独立签名证书 SHA-256 为 `6accdfee8b40c6f3039276aecea0b2207934d64ebc15379f0945d570d74cd6bc`。不支持覆盖安装其他签名的版本。
+- 本轮未运行模拟器或真机测试，未验证实际热点、移动网络并行、固件刷写和车辆环境。历史测试结果仅适用于对应的旧版本。
 
-On automatic Wi-Fi request onUnavailable only, release the old session and immediately issue one fresh request, skipping existing-network probes. At most two attempts per Connect/launch sequence. Other failures and established-connection loss do not retry. Disconnect/close cancel remaining retry eligibility. Waiting text now describes Android Wi-Fi connection rather than assuming user approval is pending.
-
-Android cannot distinguish user rejection from other unavailability via this callback: a rejected approval may prompt once again. Each attempt retains 35-second request timeout / 40-second overall deadline; two attempts can take roughly 80 seconds. This is recovery behavior, not a confirmed fix for the reported physical-device Wi-Fi stall.
-
-## Verified
-
-- Regression RED: inert retry policy failed First unavailable must immediately allow retry.
-- Host tests: 107 Java assertions, 32 JavaScript assertions PASS.
-- Android build (aapt2, javac, D8), APK v2/v3 signature, zipalign PASS.
-- Certificate SHA-256: 8c695a189677dbc6fd8640081867475ee12944f5baf31e02035baeac362be6e4 (unchanged).
-- APK size: 181105 bytes. SHA-256: 584741a228672270e28826d73390a0f63a3cef9f31cdb4660f611be9090a49b7.
-- Independent read-only lifecycle review: no important findings.
-- Disposable API36 emulator launch regression PASS: update from 1.1.0 preserves encrypted selected profile; missing permission guidance; Wi-Fi-off launch fails without Connect; background resume does not restart; Disconnect remains idle; fresh launch opens Android request.
-
-- Disposable API36 actual timeout integration PASS: request 1 at 14:27:13.391 and request 2 at 14:27:48.400 (emulator log clock), then terminal ERROR; exactly two actual Android Wi-Fi requests. Disconnect/background return remained IDLE and generated no third request. No app crash.
-- Test adaptation: system search dialog ignored Back, so cancellation-based assumption was discarded; verified real 35-second timeout instead.
-- Earlier cold-boot test started before emulator readiness; emulator helper now waits for explicit emulator boot and was exercised successfully by retry integration.
-
-## Limits
-
-Actual T2CAN association, repeated successful physical reconnection, mobile data coexistence, Samsung/other OEM behavior: NEEDS_DEVICE_TEST. No physical devices, firmware flashing, CAN, or vehicle testing performed. Old CSV/OTA/theme checks in docs/validation-1.1.0.md and launch results in docs/validation-1.2.0.md are historical evidence, not fresh 1.2.1 tests.
+[此前版本的验证记录](https://github.com/Yuanlailai/t2can-universal-unlock/blob/743a29e/VALIDATION.md)

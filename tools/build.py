@@ -25,7 +25,7 @@ def build():
     tools = Path(os.environ.get("T2CAN_BUILD_TOOLS", first(".toolchain/build-tools/*")))
     android = Path(os.environ.get("T2CAN_ANDROID_JAR", first(".toolchain/platform/*/android.jar")))
     for executable in [jdk / "bin/javac", jdk / "bin/java", tools / "aapt2", android]:
-        if not executable.is_file():
+        if not executable.is_file() and not (os.name == "nt" and executable.with_suffix(".exe").is_file()):
             raise SystemExit("Set T2CAN_JDK, T2CAN_BUILD_TOOLS, T2CAN_ANDROID_JAR. Missing: " + str(executable))
     # Unique build folders preserve earlier output and avoid stale class files.
     import tempfile
@@ -62,7 +62,7 @@ def build():
         raise SystemExit("Existing signing key/password required. Set T2CAN_SIGNING_KEY and T2CAN_SIGNING_PASSWORD_FILE; no replacement key is generated.")
     output = Path(os.environ.get("T2CAN_OUTPUT", ROOT / "artifacts"))
     output.mkdir(parents=True, exist_ok=True)
-    apk = output / "Tesla-Unlock-1.2.1.apk"
+    apk = output / "Tesla-Unlock-1.2.1.1.apk"
     run(jdk / "bin/java", "-jar", tools / "lib/apksigner.jar", "sign",
         "--ks", key, "--ks-key-alias", "tesla-unlock", "--ks-pass", "file:" + str(password_file),
         "--v4-signing-enabled", "false", "--out", apk, aligned)

@@ -1,0 +1,9 @@
+build/
+private/
+artifacts/
+.toolchain/
+__pycache__/
+*.p12
+*.jks
+*.keystore
+signing-password.txt

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed 1.1.0, update to 1.2.1 and verify automatic launch without touching Connect."""
+"""Seed 1.1.0, update to 1.2.1.1 and verify automatic launch without touching Connect."""
 import time,re
 from emulator_support import *
 guard();package='dev.t2can.unlock'
@@ -15,30 +15,30 @@ def field(index,value):
     adb('shell','input','text',value)
 # Only the disposable emulator's test fixture is replaced.
 if package in adb('shell','pm','list','packages',package):adb('uninstall',package)
-baseline=ROOT.parents[2]/'releases/Tesla-Unlock-1.1.0/Tesla-Unlock-1.1.0.apk'
+baseline=Path(os.environ['T2CAN_SIGNED_BASELINE'])  # English 1.1.0 built with the same test key
 adb('install',baseline);start();wait_label('Devices / connection settings')
 tap('Connect');wait_label('Edit device')
 field(0,'Launch-QA');field(1,'T2CAN-QA-NOT-AN-AP')
 adb('shell','input','keyevent','KEYCODE_BACK')
 # OPEN is sufficient for a non-existent test AP and avoids storing any password.
 tap('Save');wait_label('Launch-QA')
-adb('install','-r',ROOT/'artifacts/Tesla-Unlock-1.2.1.apk');start()
-wait_label('Permission required')
+adb('install','-r',Path(os.environ.get('T2CAN_OUTPUT',ROOT/'artifacts'))/'Tesla-Unlock-1.2.1.1.apk');start()
+wait_label('需要授权')
 assert 'Launch-QA' in text(),'Saved selected device must survive update'
-assert not any('Allow Tesla Unlock' in t for t in text()),'Do not auto-loop runtime permission dialogs'
-print('1.1.0 -> 1.2.1 update preserves encrypted selected profile; missing permission stays actionable PASS',flush=True)
+assert not any('Allow 特斯拉解锁' in t for t in text()),'Do not auto-loop runtime permission dialogs'
+print('1.1.0 -> 1.2.1.1 update preserves encrypted selected profile; missing permission stays actionable PASS',flush=True)
 adb('shell','pm','grant',package,'android.permission.NEARBY_WIFI_DEVICES')
 adb('shell','svc','wifi','disable');restart()
-wait_label('ERROR')
-assert 'Turn Wi-Fi on and connect again.' in text(),'Launch must attempt automatically without Connect'
+wait_label('连接失败')
+assert '请开启 Wi-Fi 后重新连接。' in text(),'Launch must attempt automatically without Connect'
 screenshot('launch-wifi-off')
 print('Registered profile: cold launch automatically attempts connection PASS',flush=True)
 adb('shell','svc','wifi','enable')
-adb('shell','input','keyevent','KEYCODE_HOME');start();wait_label('ERROR')
+adb('shell','input','keyevent','KEYCODE_HOME');start();wait_label('连接失败')
 assert not any('Searching for device' in t for t in text())
 print('Failure + background resume does not create another OS request PASS',flush=True)
-tap('Devices / connection settings');tap('Disconnect');wait_label('IDLE')
-adb('shell','input','keyevent','KEYCODE_HOME');start();wait_label('IDLE')
+tap('设备与连接设置');tap('断开连接');wait_label('未连接')
+adb('shell','input','keyevent','KEYCODE_HOME');start();wait_label('未连接')
 print('Explicit disconnect + resume remains idle PASS',flush=True)
 restart()
 end=time.monotonic()+12

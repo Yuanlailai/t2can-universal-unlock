@@ -52,7 +52,7 @@
     window.__tuNativeConnectivity = () => {};
   }
   const request = value => new Promise((resolve, reject) => {
-    if (!port) return reject(new Error('File saving is not ready. Try again.'));
+    if (!port) return reject(new Error('文件保存功能尚未就绪，请重试。'));
     awaiting = { resolve, reject };
     port.postMessage(JSON.stringify(value));
   });
@@ -64,14 +64,14 @@
       const reply = JSON.parse(event.data);
       const pending = awaiting;
       awaiting = null;
-      if (pending) reply.ok ? pending.resolve(reply) : pending.reject(new Error(reply.error || 'Save cancelled'));
+      if (pending) reply.ok ? pending.resolve(reply) : pending.reject(new Error(reply.error || '已取消保存'));
     };
     port.start();
   });
   // Firmware already fetched the log. Transfer that exact Blob in acknowledged
   // chunks instead of making a second request or passing one huge base64 string.
   window.saveDownloadedBlob = async (blob, name) => {
-    if (saving) { alert('A file is already being saved.'); return; }
+    if (saving) { alert('正在保存文件，请稍候。'); return; }
     saving = true;
     try {
       await request({ type: 'begin', name, size: blob.size });
@@ -84,7 +84,7 @@
       await request({ type: 'end' });
     } catch (error) {
       if (port) port.postMessage(JSON.stringify({ type: 'abort' }));
-      if (error.message !== 'Save cancelled') alert('Could not save file: ' + error.message);
+      if (error.message !== '已取消保存') alert('文件保存失败：' + error.message);
     } finally { saving = false; }
   };
 })();

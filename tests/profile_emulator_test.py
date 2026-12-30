@@ -5,8 +5,8 @@ from emulator_support import *
 guard();package='dev.t2can.unlock'
 adb('shell','pm','clear',package) # Only this disposable emulator's test fixtures.
 adb('shell','am','force-stop',package);adb('shell','am','start','-n',package+'/.MainActivity')
-wait_label('Devices / connection settings');tap('Connect')
-wait_label('Edit device')
+wait_label('设备与连接设置');tap('连接')
+wait_label('编辑设备')
 def field(index,value):
     fields=[n for n in nodes() if n.get('class')=='android.widget.EditText']
     n=fields[index];x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds')))
@@ -19,7 +19,7 @@ adb('shell','input','keyevent','KEYCODE_BACK')
 spinner=next(n for n in nodes() if n.get('class')=='android.widget.Spinner')
 x1,y1,x2,y2=map(int,re.findall(r'\d+',spinner.get('bounds')))
 adb('shell','input','tap',(x1+x2)//2,(y1+y2)//2);tap('WPA2')
-field(2,'qa-pass-1234');adb('shell','input','keyevent','KEYCODE_BACK');tap('Save')
+field(2,'qa-pass-1234');adb('shell','input','keyevent','KEYCODE_BACK');tap('保存')
 wait_label('T2CAN-QA')
 stored=adb('shell','cat','/data/user/0/'+package+'/shared_prefs/device_profiles.xml')
 assert 'encrypted_v1' in stored
@@ -27,21 +27,21 @@ assert 'qa-pass-1234' not in stored and 'T2CAN-QA-NOT-AN-AP' not in stored and '
 adb('shell','am','force-stop',package);adb('shell','am','start','-n',package+'/.MainActivity')
 wait_label('T2CAN-QA')
 print('Android Keystore encrypted profile save/restart/selection PASS',flush=True)
-tap('Connect');time.sleep(.6)
-current=nodes();assert any('Allow Tesla Unlock' in n.get('text','') for n in current)
+tap('连接');time.sleep(.6)
+current=nodes();assert any('Allow 特斯拉解锁' in n.get('text','') for n in current)
 screenshot('nearby-permission')
 # Refuse the runtime permission; there must be no request loop on resume.
 for label in ('Don’t allow',"Don't allow",'DENY'):
     try:tap(label);break
     except AssertionError:pass
 else:adb('shell','input','keyevent','KEYCODE_BACK')
-wait_label('Permission required')
+wait_label('需要授权')
 adb('shell','input','keyevent','KEYCODE_HOME');adb('shell','am','start','-n',package+'/.MainActivity')
 time.sleep(.6)
-assert not any('Allow Tesla Unlock' in n.get('text','') for n in nodes())
+assert not any('Allow 特斯拉解锁' in n.get('text','') for n in nodes())
 print('Nearby permission denied/resume without repeat popup PASS',flush=True)
 # Explicit retry grants permission, then cancelling OS Wi-Fi selection must be recoverable.
-tap('Connect');time.sleep(.5);tap('Allow');time.sleep(1)
+tap('连接');time.sleep(.5);tap('Allow');time.sleep(1)
 screenshot('wifi-system-request')
 adb('shell','input','keyevent','KEYCODE_BACK');time.sleep(.8)
 # Android's Wi-Fi picker can keep a searching dialog until the request timeout,
@@ -51,9 +51,9 @@ while time.monotonic()<until:
     current=nodes()
     if any('application has cancelled' in n.get('text','') for n in current):
         tap('OK');continue
-    if any(n.get('text')=='Devices / connection settings' for n in current):
-        tap('Devices / connection settings');tap('Disconnect');break
+    if any(n.get('text')=='设备与连接设置' for n in current):
+        tap('设备与连接设置');tap('断开连接');break
     time.sleep(.4)
-wait_label('Devices / connection settings')
+wait_label('设备与连接设置')
 assert not any(n.get('class')=='android.webkit.WebView' for n in nodes())
 print('Explicit retry and system request cancellation/timeout cleanup PASS',flush=True)

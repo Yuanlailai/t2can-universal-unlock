@@ -78,8 +78,8 @@ print("Native OTA chooser: content URI readable by WebView PASS", flush=True)
 command("closePanels();showPage('home');true")
 # User-initiated connection changes cannot interrupt an OTA transfer.
 command("otaUploading=true;true")
-tap('Connection')
-assert not any(n.get('text')=='Disconnect' for n in nodes())
+tap('连接设置')
+assert not any(n.get('text')=='断开连接' for n in nodes())
 command("otaUploading=false;true")
 print("Connection menu refuses OTA-busy route changes PASS",flush=True)
 adb("shell", "svc", "wifi", "disable")
@@ -89,7 +89,7 @@ assert not any(n.get('class')=='android.webkit.WebView' for n in nodes())
 adb("shell", "svc", "wifi", "enable")
 time.sleep(2)
 assert not any(n.get('class')=='android.webkit.WebView' for n in nodes()), "No automatic reconnect after loss"
-tap('Manual connection');tap('Check connection')
+tap('手动连接');tap('检查连接')
 for _ in range(15):
     try:
         if command("typeof window.__tuNativeBack",timeout=2)=='function':break

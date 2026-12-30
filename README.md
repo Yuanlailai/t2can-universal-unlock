@@ -1,98 +1,42 @@
-# Dashboard Android 1.2.1
+# 特斯拉解锁 · Android 1.2.1.1 简体中文版
 
+[下载 APK](https://github.com/Yuanlailai/t2can-universal-unlock/releases/download/android_1.2.1.1/Tesla-Unlock-1.2.1.1.apk) · [发布说明、源码与校验值](https://github.com/Yuanlailai/t2can-universal-unlock/releases/tag/android_1.2.1.1) · [使用指南](docs/user-guide.md)
 
-## Download
+本应用通过 Wi-Fi 连接 T2CAN 设备，验证设备响应后打开控制面板。支持 Android 8 及以上版本，自动连接需要 Android 10 或更高版本。应用名称、连接设置、设备管理、权限说明、诊断和文件传输提示均使用简体中文。控制面板网页由设备固件提供，系统授权窗口和文件选择器使用系统语言。
 
-[**Download Android APK — v1.2.1**](https://github.com/06066060606060/t2can-universal-unlock/releases/tag/android_1.2.1)
+> **首次换装请先记录设备配置。** 此版本使用本仓库的独立签名，包名仍为 `dev.t2can.unlock`。如果已安装其他签名的版本，请记下设备名称、SSID、安全类型、密码和面板地址，再卸载旧版并安装本版。卸载会清除应用保存的配置。后续同签名版本可覆盖安装。
 
-[Release notes, source code, and checksums](https://github.com/OWNER/REPOSITORY/releases/tag/android-v1.2.1)
+## 快速连接
 
-### Installation
+1. 打开设备和手机 Wi-Fi。如需同时上网，请保持移动数据开启。
+2. 打开「设备与连接设置 → 设备」，编辑默认设备或添加新设备。填写实际的 Wi-Fi 名称、安全类型、密码和控制面板地址。
+3. 点按「连接」并按系统提示授权。验证通过后，应用会自动打开设备控制面板。
+4. 如需手动连接，进入「手动连接 → Wi-Fi 设置」，连接设备热点，再返回「手动连接 → 检查连接」。
 
-1. Download the APK on your Android phone.
-2. Open the downloaded file.
-3. Allow installation from this source if Android asks.
-4. Install the app and open Dashboard.
+应用最多保存 20 个加密配置。设备网络只绑定本应用进程，其他应用继续使用系统选择的网络。移动数据能否同时使用取决于手机和系统。应用不包含固件、控制面板网页或模拟设备数据，未改动车辆控制或 CAN 处理逻辑。
 
-When updating, install over the existing app to keep your saved devices.
+## 开发与验证
 
-An Android app for connecting to a T2CAN device and opening its dashboard. It supports saved device profiles, app-scoped local Wi-Fi access, automatic connection on launch, and one immediate retry when Android reports that a connection request is unavailable.
+版本号为 `1.2.1.1`，版本代码为 `6`，最低 API 26，目标及编译 API 36。使用 JDK 21、Android SDK Platform 36、Build Tools 36.0.0 和 Python 3，桥接测试需要 Node.js。无需 Gradle。Java 源码编译为 Java 8 字节码。
 
-- Package: `dev.t2can.unlock`
-- Version code: `5`
-- Minimum Android version: Android 8 (API 26)
-- Automatic Wi-Fi connection: Android 10 (API 29) or later
-- Target and compile SDK: 36
-
-The app checks the device's existing `/api/profile/status` response and verifies process routing before opening the dashboard. Other apps use Android's default internet route. Simultaneous cellular internet access requires physical-device verification; this app does not force other apps onto LTE or 5G.
-
-## Quick start
-
-1. Turn on your T2CAN device and enable Wi-Fi on your phone. Keep mobile data enabled if you want cellular internet access.
-2. Open **Devices / connection settings → Devices** and enter the device's actual Wi-Fi name (SSID), security type, password, and dashboard URL.
-3. Tap **Connect**, grant the requested permissions, and approve the Android Wi-Fi connection if prompted.
-4. The app opens the dashboard after verifying the device response.
-
-The initial default profile has an empty SSID and no password; it is intended for manual connection. See the [user guide](docs/user-guide.md) for detailed instructions.
-
-Once a valid device is registered and the required Wi-Fi permission is granted, a fresh app launch starts a connection sequence for the selected device. Returning to an existing app session from the background does not start another sequence. Android may still display a connection approval prompt.
-
-If automatic connection is unsupported or fails, use **Manual connection → Wi-Fi settings**, connect to the device, then return to **Manual connection → Check connection**.
-
-## Connection retry behavior
-
-If Android reports `onUnavailable()` during an automatic Wi-Fi connection, the app releases the old request and immediately makes one fresh request. This applies to both launch auto-connect and the **Connect** button.
-
-- Each sequence has at most two attempts: the initial attempt and one retry.
-- Each attempt has a 40-second overall deadline and a 35-second Android request timeout. A sequence may therefore take roughly 80 seconds.
-- Other errors, including the overall deadline, do not automatically retry.
-- Manual Wi-Fi mode and loss of an established connection do not trigger automatic retries.
-- **Disconnect** or closing the connection manager cancels the sequence.
-- Android does not distinguish approval rejection from other unavailable reasons in this callback. Rejecting the first request can therefore cause one more approval prompt.
-
-After a terminal failure, tap **Connect** to start a new sequence. When an established connection is lost, the dashboard closes. Previous POST requests are never automatically replayed.
-
-## Features and limits
-
-- Up to 20 saved profiles, encrypted using Android Keystore-backed storage.
-- Existing OTA file selection, Blob log export, dashboard back navigation, and theme integration.
-- Local-only Wi-Fi requests through `WifiNetworkSpecifier`, with app process routing through `bindProcessToNetwork()`.
-- HTTP is allowed only for `192.168.4.1`, including explicitly specified ports. Other private IPv4 addresses require HTTPS with a trusted certificate.
-- No changes to firmware, CAN processing, or vehicle-control logic.
-- Continuous background connectivity is not guaranteed.
-- The APK contains no firmware binary, bundled dashboard copy, or mock device data.
-
-## Documentation and validation
-
-See the [original source audit](docs/t2can-network-audit.md), [implementation and limitations](docs/t2can-network-implementation.md), [development specification](docs/development-spec-2026-10-09.md), and [validation results](VALIDATION.md). Some supporting documents are in Korean.
-
-Host tests, Android compilation, and emulator results are separate from physical Wi-Fi/cellular, OTA, and vehicle validation. Consult `VALIDATION.md` for the exact checks performed and remaining limitations.
-
-## Build and signing
-
-Use Java 21, Android SDK Platform 36, Build Tools 36.0.0, and Python 3. Gradle and external app libraries are not required. Java sources are compiled to Java 8 bytecode.
+| 环境变量 | 路径 |
+| --- | --- |
+| T2CAN_JDK | JDK 21 根目录 |
+| T2CAN_BUILD_TOOLS | SDK 中的 build-tools/36.0.0 |
+| T2CAN_ANDROID_JAR | SDK 中的 platforms/android-36/android.jar |
+| T2CAN_SIGNING_KEY | PKCS12 签名文件，别名为 tesla-unlock |
+| T2CAN_SIGNING_PASSWORD_FILE | 签名密码文件 |
+| T2CAN_OUTPUT | 输出目录，默认为 artifacts |
+| T2CAN_NODE | 可选，Node.js 可执行文件 |
 
 ```sh
-export T2CAN_JDK=/absolute/path/to/jdk/Contents/Home
-export T2CAN_BUILD_TOOLS=/absolute/path/to/android-sdk/build-tools/36.0.0
-export T2CAN_ANDROID_JAR=/absolute/path/to/android-sdk/platforms/android-36/android.jar
-export T2CAN_SIGNING_KEY=/absolute/path/to/existing/release.p12
-export T2CAN_SIGNING_PASSWORD_FILE=/absolute/path/to/existing/signing-password.txt
-export T2CAN_OUTPUT=/absolute/path/to/Tesla-Unlock/releases/Tesla-Unlock-1.2.1
-python3 tools/build.py
-python3 tools/package_source.py
+python tools/run_tests.py
+python tools/build.py
+python tools/package_source.py
 ```
 
-Reuse the existing signing key to install an update over an earlier release. The build stops if the key is missing; it does not generate a replacement key. Private keys, passwords, toolchains, and intermediate build files are excluded from the source ZIP.
+签名文件和密码应保存在仓库之外。构建脚本不会自动创建新密钥。下载后可用 PowerShell 的 `Get-FileHash 文件名 -Algorithm SHA256` 与发布页的 `SHA256SUMS.txt` 比对。
 
-Output names are `Tesla-Unlock-1.2.1.apk` and `Tesla-Unlock-1.2.1-source.zip`. Use the release directory's `SHA256SUMS.txt` to verify the distributed files.
+[本版验证记录](VALIDATION.md) · [网络实现](docs/t2can-network-implementation.md) · [开发规范](docs/development-spec-2026-10-09.md) · [原始审查](docs/t2can-network-audit.md) · [测试说明](docs/t2can-network-test-results.md)
 
-## Source layout
-
-- `src/dev/t2can/unlock/`: Activity, connection manager, profile/permission/URL policies, encrypted storage, and file export.
-- `assets/dashboard-bridge.js`: Dashboard back navigation, file export, and transfer-state integration.
-- `res/`: App icons, themes, and HTTP restrictions.
-- `tests/`: Pure Java policy/session tests, JavaScript bridge tests, and local emulator checks.
-- `tools/`: Android SDK build, source packaging, and local test tools.
-
-Emulator tools are intended only for disposable test environments. Do not run them against physical vehicle, CAN, or serial devices.
+模拟器脚本仅限可丢弃的测试环境，禁止对真实车辆、CAN 或串口设备运行。

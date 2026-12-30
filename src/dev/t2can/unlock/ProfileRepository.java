@@ -33,26 +33,26 @@ public final class ProfileRepository {
             selectedId = "legacy";
             return;
         }
-        if (stored.length() > 262144) throw new IOException("Profile storage is invalid.");
+        if (stored.length() > 262144) throw new IOException("设备配置存储格式无效。");
         byte[] packed = Base64.decode(stored, Base64.NO_WRAP);
-        if (packed.length < 29) throw new IOException("Profile storage is invalid.");
+        if (packed.length < 29) throw new IOException("设备配置存储格式无效。");
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, packed, 0, 12));
         cipher.updateAAD(AAD);
         JSONObject document = new JSONObject(new String(cipher.doFinal(packed, 12, packed.length - 12), StandardCharsets.UTF_8));
-        if (document.getInt("version") != 1) throw new IOException("Unsupported profile storage version.");
+        if (document.getInt("version") != 1) throw new IOException("不支持此配置存储版本。");
         JSONArray items = document.getJSONArray("profiles");
-        if (items.length() < 1 || items.length() > 20) throw new IOException("Profile storage is invalid.");
+        if (items.length() < 1 || items.length() > 20) throw new IOException("设备配置存储格式无效。");
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.getJSONObject(i);
             DeviceProfile profile = new DeviceProfile(item.getString("id"), item.getString("name"), item.getString("ssid"),
                     item.getString("security"), item.getString("password"), item.getString("url"));
             if (profile.validationError(false) != null || find(profile.id) != null)
-                throw new IOException("Profile storage is invalid.");
+                throw new IOException("设备配置存储格式无效。");
             profiles.add(profile);
         }
         selectedId = document.getString("selected");
-        if (find(selectedId) == null) throw new IOException("Selected profile is missing.");
+        if (find(selectedId) == null) throw new IOException("找不到已选配置。");
     }
     public synchronized List<DeviceProfile> all() { return new ArrayList<>(profiles); }
     public synchronized DeviceProfile selected() { return find(selectedId); }
@@ -63,13 +63,13 @@ public final class ProfileRepository {
         DeviceProfile previous = find(profile.id);
         if (previous != null) next.set(next.indexOf(previous), profile);
         else {
-            if (next.size() >= 20) throw new IllegalArgumentException("Keep at most 20 device profiles.");
+            if (next.size() >= 20) throw new IllegalArgumentException("最多可保存 20 个设备配置。");
             next.add(profile);
         }
         persist(next, selectedId);
     }
     public synchronized void select(String id) throws Exception {
-        if (find(id) == null) throw new IllegalArgumentException("Device profile not found.");
+        if (find(id) == null) throw new IllegalArgumentException("找不到设备配置。");
         persist(profiles, id);
     }
     public synchronized void delete(String id) throws Exception {
@@ -88,7 +88,7 @@ public final class ProfileRepository {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if (!store.containsAlias(ALIAS)) {
-            if (!create) throw new IOException("Profile encryption key is unavailable.");
+            if (!create) throw new IOException("配置加密密钥不可用。");
             KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
             generator.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -107,12 +107,12 @@ public final class ProfileRepository {
         cipher.init(Cipher.ENCRYPT_MODE, key(true));
         cipher.updateAAD(AAD);
         byte[] encrypted = cipher.doFinal(plain), iv = cipher.getIV();
-        if (iv.length != 12) throw new IOException("Profile encryption failed.");
+        if (iv.length != 12) throw new IOException("配置加密失败。");
         byte[] packed = new byte[iv.length + encrypted.length];
         System.arraycopy(iv, 0, packed, 0, iv.length);
         System.arraycopy(encrypted, 0, packed, iv.length, encrypted.length);
         if (!preferences.edit().putString("encrypted_v1", Base64.encodeToString(packed, Base64.NO_WRAP)).commit())
-            throw new IOException("Could not save device profiles.");
+            throw new IOException("无法保存设备配置。");
         profiles = new ArrayList<>(next);
         selectedId = selection;
     }

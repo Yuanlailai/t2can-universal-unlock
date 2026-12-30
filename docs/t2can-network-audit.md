@@ -1,13 +1,11 @@
-# Existing Android audit — 2026-10-09
+# 原始 Android 项目审查（2026-10-09）
 
-- Baseline: `references/android/Tesla-Unlock-1.0.1-source.zip`, preserved unchanged. Work copy: `apps/android/Tesla-Unlock-1.1.0`, preserving the source layout.
-- Native Java Activity/WebView, no Gradle or third-party runtime dependencies. SDK build tools 36.0.0, platform 36, Temurin JDK 21.0.12.1+1. minSdk 26 / targetSdk 36.
-- Package `dev.t2can.unlock`, baseline versionCode 2. Signing key located in original private workspace; not copied into deliverables. Baseline compiled successfully; v2/v3 verification and zipalign passed. Certificate SHA256 `8c695a189677dbc6fd8640081867475ee12944f5baf31e02035baeac362be6e4` matches existing APK record.
-- `MainActivity.connectWifi`: generic Wi-Fi request without SSID. Probes all Wi-Fi Networks using `Network.openConnection` to `/api/profile/status`; response must contain `setupMode` and `profile`. Binds process after probe. Unbounded 3-second retry. WebView is created before binding.
-- `UrlPolicy.HOME`: `http://192.168.4.1/`, only port 80. NSC permits cleartext only to 192.168.4.1. Other origins blocked. No external authentication, analytics or update network clients.
-- SSID/password are not stored/read in baseline. Current firmware v3.26.3 `web_api.h` contains MAC-derived `T2CAN-%02X%02X` defaults, user overrides in NVS. No exact physical-device SSID can be inferred. Profile entry must use user-provided SSID/security/password; do not prefill a guessed SSID/password.
-- Existing dashboard health endpoint confirmed in firmware; firmware is read-only for this task.
-- WebView JavaScript/DOM storage enabled; file access disabled; selected content URI allowed for OTA. No JavaScript interface; origin-scoped WebMessagePort + `dashboard-bridge.js` handles chunked Blob saves and back navigation. `FileExporter` uses SAF, 128 MiB limit. No DownloadManager.
-- WebView blocks external origins; dashboard fetch/OTA run in WebView. Preserve file picker, Blob export, themes, insets, back handling and app-owned English labels.
-- Orientation/screenSize/keyboardHidden/uiMode handled by existing Activity. Destruction unregisters callback and clears binding. Android process death naturally removes process binding; new launch must not recreate system approval without user action.
-- Baseline device/emulator UI tests from 2026-09-29 are historical evidence only. Current physical phone, AP, cellular coexistence and OTA flashing have not been tested.
+基线为 Tesla Unlock 1.0.1（版本代码 2），使用 Java Activity、WebView、JDK 21 和 SDK 36，无 Gradle 与第三方运行库。最低 API 26。原始签名材料未随源码分发。构建、签名和对齐检查通过。
+
+初版未保存热点名称和密码。固件 3.26.3 支持根据 MAC 生成默认热点名，也允许自定义，因此不能推断实际名称和密码。设备已提供状态接口，应用应使用用户填写的网络参数。
+
+WebView 启用 JavaScript 和 DOM 存储，禁用文件直接访问，限制外部来源。OTA 使用系统选择的内容 URI。日志经同源 WebMessagePort 和网页桥接脚本分块传输，由 FileExporter 使用系统存储访问框架保存，最大 128 MiB。未使用 DownloadManager 或通用 JavaScript 接口。
+
+应用处理旋转、尺寸、键盘和主题变化，退出时注销回调并解除绑定。历史界面测试不能证明真实热点、移动网络或 OTA 刷写可用。后续启动连接行为以当前使用指南为准。
+
+[查看完整历史原文](https://github.com/Yuanlailai/t2can-universal-unlock/blob/743a29e7ec41486e5dccaf3df932cf272f752d30/docs/t2can-network-audit.md)
