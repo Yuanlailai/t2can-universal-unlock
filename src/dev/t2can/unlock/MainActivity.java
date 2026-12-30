@@ -63,7 +63,9 @@ public final class MainActivity extends Activity {
     private DeviceProfile pendingPermission;
     private String dashboardHome = UrlPolicy.HOME;
     private String webResult = "尚未加载";
-    private Button devicesButton, menuButton;
+    private Button devicesButton, menuButton, p4Button;
+    private LinearLayout dashboardBar;
+    private AlertDialog p4Dialog;
     private boolean showingSettings;
     private static final int WIFI_PERMISSION = 103;
     private WebView web;
@@ -229,9 +231,17 @@ public final class MainActivity extends Activity {
         connectionScreen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         root.addView(connectionScreen, new FrameLayout.LayoutParams(-1, -1));
         menuButton=new Button(this);prepareConnectionButton(menuButton);menuButton.setText("连接设置");
-        menuButton.setOnClickListener(v->showConnectionMenu());menuButton.setVisibility(View.GONE);
-        FrameLayout.LayoutParams menuLayout=new FrameLayout.LayoutParams(-1,dp(40),Gravity.BOTTOM);
-        root.addView(menuButton,menuLayout);
+        menuButton.setOnClickListener(v->showConnectionMenu());
+        p4Button = new Button(this);
+        prepareConnectionButton(p4Button);
+        p4Button.setText("P4 快捷入口");
+        p4Button.setOnClickListener(v -> showP4Menu());
+        p4Button.setVisibility(View.GONE);
+        dashboardBar = new LinearLayout(this);
+        dashboardBar.setVisibility(View.GONE);
+        dashboardBar.addView(p4Button, new LinearLayout.LayoutParams(0, -1, 1));
+        dashboardBar.addView(menuButton, new LinearLayout.LayoutParams(0, -1, 1));
+        root.addView(dashboardBar, new FrameLayout.LayoutParams(-1, dp(48), Gravity.BOTTOM));
         setContentView(root);
     }
 
@@ -298,6 +308,8 @@ public final class MainActivity extends Activity {
         retryButton.setTextColor(getColor(R.color.connection_secondary_text));
         devicesButton.setBackground(buttonBackground(getColor(R.color.connection_secondary),1,getColor(R.color.connection_secondary_stroke)));
         devicesButton.setTextColor(getColor(R.color.connection_secondary_text));
+        p4Button.setBackgroundColor(getColor(R.color.connection_secondary));
+        p4Button.setTextColor(getColor(R.color.connection_secondary_text));
         menuButton.setBackgroundColor(getColor(R.color.connection_card));
         menuButton.setTextColor(getColor(R.color.connection_text));
         getWindow().setStatusBarColor(color);
@@ -339,6 +351,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 if(destroyed || view != web) return;
                 documentEpoch++;
+                hideP4Menu();
                 loaded = false;
                 loadStarted = true;
                 closeExporter();
@@ -346,7 +359,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (view != web || !loadStarted || !UrlPolicy.isDevice(url, dashboardHome)) return;
                 final int epoch = documentEpoch;
-                web.evaluateJavascript(bridge, ignored -> {
+                web.evaluateJavascript(bridge + "\n;window.__tuHasP4 === true", hasP4 -> {
                     if (destroyed || view != web || epoch != documentEpoch || !loadStarted) return;
                     WebMessagePort[] ports = web.createWebMessageChannel();
                     closeExporter();
@@ -359,7 +372,8 @@ public final class MainActivity extends Activity {
                     dashboardLoadedOnce = true;
                     loadStarted = false;
                     connectionScreen.setVisibility(View.GONE);
-                    menuButton.setVisibility(View.VISIBLE);
+                    dashboardBar.setVisibility(View.VISIBLE);
+                    p4Button.setVisibility("true".equals(hasP4) ? View.VISIBLE : View.GONE);
                     updateTheme();
                 });
             }
@@ -403,6 +417,47 @@ public final class MainActivity extends Activity {
                 toast(R.string.use_dashboard_download));
     }
 
+    private void hideP4Menu() {
+        if (p4Dialog != null) { p4Dialog.dismiss(); p4Dialog = null; }
+        if (p4Button != null) p4Button.setVisibility(View.GONE);
+    }
+
+    private void showP4Menu() {
+        final WebView current = web;
+        final int epoch = documentEpoch;
+        if (current == null || !loaded || (p4Dialog != null && p4Dialog.isShowing())) return;
+        if (fileCallback != null) { toast(R.string.file_transfer_busy); return; }
+        current.evaluateJavascript("window.__tuP4Menu()", value -> {
+            if (destroyed || current != web || epoch != documentEpoch || !loaded ||
+                    (p4Dialog != null && p4Dialog.isShowing())) return;
+            try {
+                org.json.JSONObject menu = new org.json.JSONObject(value);
+                if (menu.has("error")) { toast(menu.getString("error")); return; }
+                org.json.JSONArray items = menu.getJSONArray("items");
+                if (items.length() == 0 || items.length() > 10) { toast("暂无可用的 P4 功能。"); return; }
+                String[] labels = new String[items.length()];
+                int[] indexes = new int[labels.length];
+                for (int i = 0; i < labels.length; i++) {
+                    org.json.JSONObject item = items.getJSONObject(i);
+                    labels[i] = item.getString("label");
+                    indexes[i] = item.getInt("index");
+                }
+                String summary = menu.optString("summary");
+                p4Dialog = new AlertDialog.Builder(this)
+                    .setTitle(summary.isEmpty() ? "P4 快捷入口" : summary)
+                    .setItems(labels, (dialog, choice) -> {
+                        if (destroyed || current != web || epoch != documentEpoch || fileCallback != null) return;
+                        current.evaluateJavascript("window.__tuP4Open(" + indexes[choice] + ")", opened -> {
+                            if (!destroyed && current == web && epoch == documentEpoch && !"true".equals(opened))
+                                toast("设备状态已变化，请从面板设置中查看可用功能。");
+                        });
+                    }).setNegativeButton("取消", null).show();
+            } catch (org.json.JSONException | NullPointerException invalid) {
+                toast("无法读取 P4 面板，请稍后重试。");
+            }
+        });
+    }
+
     private void showConnectionMenu() {
         if(fileCallback!=null) { toast(R.string.file_transfer_busy);return; }
         if(web==null) { panel.show();return; }
@@ -424,7 +479,7 @@ public final class MainActivity extends Activity {
     private void refreshProfile() {
         DeviceProfile p=profiles.selected();
         connectionLabel.setText(p.name);
-        connectionFooter.setText(p.url+" · 版本 1.2.1.1");
+        connectionFooter.setText(p.url+" · 版本 1.2.1.2");
         connectionMessage.setText(p.ssid.isEmpty()?"请在“设备”中添加设备 Wi-Fi，或选择“手动连接”。":"准备连接到 "+p.ssid+"。");
     }
 
@@ -472,7 +527,7 @@ public final class MainActivity extends Activity {
         dashboardHome=profile.url;
         // Network health and verified process binding precede WebView construction.
         web=new WebView(this);
-        FrameLayout.LayoutParams layout=new FrameLayout.LayoutParams(-1,-1);layout.bottomMargin=dp(40);
+        FrameLayout.LayoutParams layout=new FrameLayout.LayoutParams(-1,-1);layout.bottomMargin=dp(48);
         root.addView(web,0,layout);
         configureWebView();updateTheme();
         webResult="加载中";loadStarted=true;
@@ -490,7 +545,8 @@ public final class MainActivity extends Activity {
             old.stopLoading();root.removeView(old);old.destroy();
         }
         if(connectionScreen!=null) connectionScreen.setVisibility(View.VISIBLE);
-        if(menuButton!=null) menuButton.setVisibility(View.GONE);
+        hideP4Menu();
+        if(dashboardBar!=null) dashboardBar.setVisibility(View.GONE);
     }
 
     private void dashboardBack() {

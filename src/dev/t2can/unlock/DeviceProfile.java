@@ -10,7 +10,7 @@ public final class DeviceProfile {
         this.password = password; this.url = url;
     }
     public static DeviceProfile legacy() {
-        return new DeviceProfile("legacy", "T2CAN", "", "OPEN", "", UrlPolicy.HOME);
+        return new DeviceProfile("legacy", "P4-CAN", "", "OPEN", "", UrlPolicy.HOME);
     }
     public String validationError(boolean automatic) {
         if (id == null || id.isEmpty() || id.length() > 128) return "配置 ID 无效。";

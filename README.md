@@ -1,10 +1,16 @@
-# 特斯拉解锁 · Android 1.2.1.1 简体中文版
+# 特斯拉解锁 · Android 1.2.1.2 P4 适配测试版
 
-[下载 APK](https://github.com/Yuanlailai/t2can-universal-unlock/releases/download/android_1.2.1.1/Tesla-Unlock-1.2.1.1.apk) · [发布说明、源码与校验值](https://github.com/Yuanlailai/t2can-universal-unlock/releases/tag/android_1.2.1.1) · [使用指南](docs/user-guide.md)
+[上一正式版 1.2.1.1 APK](https://github.com/Yuanlailai/t2can-universal-unlock/releases/download/android_1.2.1.1/Tesla-Unlock-1.2.1.1.apk) · [发布说明、源码与校验值](https://github.com/Yuanlailai/t2can-universal-unlock/releases/tag/android_1.2.1.1) · [使用指南](docs/user-guide.md)
 
-本应用通过 Wi-Fi 连接 T2CAN 设备，验证设备响应后打开控制面板。支持 Android 8 及以上版本，自动连接需要 Android 10 或更高版本。应用名称、连接设置、设备管理、权限说明、诊断和文件传输提示均使用简体中文。控制面板网页由设备固件提供，系统授权窗口和文件选择器使用系统语言。
+本应用通过 Wi-Fi 连接 P4-CAN 或 T2CAN 设备，验证设备响应后打开控制面板。支持 Android 8 及以上版本，自动连接需要 Android 10 或更高版本。应用名称、连接设置、设备管理、权限说明、诊断和文件传输提示均使用简体中文。控制面板网页由设备固件提供，系统授权窗口和文件选择器使用系统语言。
 
 > **首次换装请先记录设备配置。** 此版本使用本仓库的独立签名，包名仍为 `dev.t2can.unlock`。如果已安装其他签名的版本，请记下设备名称、SSID、安全类型、密码和面板地址，再卸载旧版并安装本版。卸载会清除应用保存的配置。后续同签名版本可覆盖安装。
+
+## P4 快捷入口
+
+与 [P4CAN 3.39.0](https://github.com/Yuanlailai/P4can-universal-unlock/tree/13227f07aea88c949a2dd912f93001e82f9a4c8a) 的网页面板配合使用。连接后点按底部「P4 快捷入口」，可查看面板显示的车型、固件版本和芯片温度，并打开面板语言、座椅、灯光、开门双闪、电池预热、自动选择前进／倒车、无线连接、故障排查、固件升级或关于设备。请先完成车辆配置，关闭当前子面板或弹窗。
+
+功能列表以当前设备网页实际提供的入口为准。应用只打开对应页面，参数、确认和执行由固件处理。没有配套硬件或固件的设备不会获得这些车辆功能。原 T2CAN 仍可使用连接设置。1.2.1.2 沿用本仓库 1.2.1.1 的签名。
 
 ## 快速连接
 
@@ -17,7 +23,7 @@
 
 ## 开发与验证
 
-版本号为 `1.2.1.1`，版本代码为 `6`，最低 API 26，目标及编译 API 36。使用 JDK 21、Android SDK Platform 36、Build Tools 36.0.0 和 Python 3，桥接测试需要 Node.js。无需 Gradle。Java 源码编译为 Java 8 字节码。
+版本号为 `1.2.1.2`，版本代码为 `7`，最低 API 26，目标及编译 API 36。使用 JDK 21、Android SDK Platform 36、Build Tools 36.0.0 和 Python 3，桥接测试需要 Node.js。无需 Gradle。Java 源码编译为 Java 8 字节码。
 
 | 环境变量 | 路径 |
 | --- | --- |

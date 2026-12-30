@@ -33,7 +33,7 @@ final class ConnectionPanel {
         this.activity=activity; this.profiles=profiles; this.actions=actions;
     }
     void show() {
-        new AlertDialog.Builder(activity).setTitle("连接 T2CAN")
+        new AlertDialog.Builder(activity).setTitle("设备连接")
             .setItems(new String[]{"连接", "设备", "手动连接", "断开连接", "复制诊断信息", "Wi-Fi 设置", "应用权限"}, (d,which) -> {
                 switch(which) {
                     case 0: actions.connect(true); break;
@@ -42,7 +42,7 @@ final class ConnectionPanel {
                     case 3: actions.disconnect(); break;
                     case 4:
                         ((ClipboardManager)activity.getSystemService(Activity.CLIPBOARD_SERVICE))
-                            .setPrimaryClip(ClipData.newPlainText("T2CAN 诊断信息",actions.diagnostics()));
+                            .setPrimaryClip(ClipData.newPlainText("设备诊断信息",actions.diagnostics()));
                         toast("已复制诊断信息，不含登录凭据。"); break;
                     case 5: wifi(); break;
                     case 6: activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -53,7 +53,7 @@ final class ConnectionPanel {
     void wifi() { activity.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); }
     void manual() {
         new AlertDialog.Builder(activity).setTitle("手动连接")
-            .setMessage("请在 Android 的 Wi-Fi 设置中连接 T2CAN，然后返回并点按“检查连接”。其他应用使用系统默认网络，此模式下不保证能通过移动网络上网。")
+            .setMessage("请在 Android 的 Wi-Fi 设置中连接设备热点，然后返回并点按“检查连接”。其他应用使用系统默认网络，此模式下不保证能通过移动网络上网。")
             .setPositiveButton("检查连接",(d,w)->actions.connect(false))
             .setNeutralButton("Wi-Fi 设置",(d,w)->wifi()).setNegativeButton("取消",null).show();
     }
@@ -87,7 +87,7 @@ final class ConnectionPanel {
     void edit(DeviceProfile old) {
         LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);
         int pad=Math.round(20*activity.getResources().getDisplayMetrics().density);form.setPadding(pad,pad,pad,pad);
-        EditText name=field(form,"设备名称",old==null?"T2CAN":old.name,false);
+        EditText name=field(form,"设备名称",old==null?"P4-CAN":old.name,false);
         EditText ssid=field(form,"Wi-Fi 名称（SSID，需完全一致）",old==null?"":old.ssid,false);
         TextView securityLabel=new TextView(activity);securityLabel.setText("Wi-Fi 安全类型");form.addView(securityLabel);
         Spinner security=new Spinner(activity);String[] types={"OPEN","WPA2","WPA3"};

@@ -34,6 +34,11 @@ async function run() {
   vm.runInContext(script, context);
   assert.equal(typeof context.__tuNativeBusy, 'function', 'native route changes need a side-effect-free busy guard');
   assert.equal(context.__tuNativeBusy(),false);
+  assert.equal(context.__tuHasP4, false, 'legacy dashboards keep their connection menu');
+  assert.equal(context.__tuP4Open(0), false);
+  context.downloadInProgress = true;
+  assert.equal(context.__tuNativeBack(), 'busy');
+  context.downloadInProgress = false;
   const installedBack = context.__tuNativeBack;
   vm.runInContext(script, context);
   assert.equal(context.__tuNativeBack, installedBack, 'installation is idempotent');
